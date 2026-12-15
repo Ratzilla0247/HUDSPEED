@@ -5,10 +5,10 @@
 
   <p>
     <a href="../../releases/latest">
-      <img src="https://shields.io" 📥 Скачать APK (Android)>
+      <img src="https://shields.io" ><strong>📥 Скачать APK (Android)</strong>
     </a>
     <a href="https://ratzilla0247.github.io/HUDSPEED/">
-      <img src="https://shields.io" 🌐 Открыть веб-версию>
+      <img src="https://shields.io"><strong>🌐 Открыть веб-версию</strong>
     </a>
   </p>
 </div>
