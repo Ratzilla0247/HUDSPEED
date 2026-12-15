@@ -48,14 +48,7 @@ jobs:
           sed -i 's|android:name=".MainActivity"|android:name=".MainActivity" android:theme="@style/AppTheme.NoActionBar" android:screenOrientation="landscape" android:keepScreenOn="true"|' $MANIFEST
 
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
-          python3 -c '
-          from PIL import Image
-          img = Image.open("icon.png").convert("RGBA")
-          bg = Image.new("RGBA", (512, 512), (0, 0, 0, 255))
-          resized = img.resize((340, 340), Image.Resampling.LANCZOS)
-          bg.paste(resized, (86, 86), resized)
-          bg.save("icon_safe.png")
-          ' || cp icon.png icon_safe.png
+          convert icon.png -resize 340x340 -background black -gravity center -extent 512x512 icon_safe.png || cp icon.png icon_safe.png
           find android/app/src/main/res -name "ic_launcher*.png" -exec cp icon_safe.png {} \;
 
           find android/app/src/main/res/layout -name "*.xml" -exec sed -i 's|android:fitsSystemWindows="true"|android:fitsSystemWindows="false" android:background="#000000"|g' {} \;
