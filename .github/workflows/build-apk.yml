@@ -1,0 +1,53 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Prepare web assets & Capacitor
+        run: |
+          mkdir -p www
+          cp index.html icon.png www/
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "HUD Speed" "ru.ratzilla.hudspeed" --web-dir=www
+          npx cap add android
+
+      - name: Configure Android permissions & icon
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's|<application|<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n<uses-permission android:name="android.permission.WAKE_LOCK" />\n<application|' $MANIFEST
+          sed -i 's|android:name=".MainActivity"|android:name=".MainActivity" android:screenOrientation="landscape" android:keepScreenOn="true"|' $MANIFEST
+          find android/app/src/main/res -name "ic_launcher*.png" -exec cp icon.png {} \;
+
+      - name: Build Debug APK
+        run: |
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HUD-Speed-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
