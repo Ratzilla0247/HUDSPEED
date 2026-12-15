@@ -14,6 +14,7 @@
 *{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 html,body{width:100%;height:100%;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center}
 #pr{width:100%;height:100%;display:flex;align-items:center;justify-content:center;transform:scaleX(-1);position:relative}
+#pr.nomir{transform:scaleX(1)!important}
 #hud{display:flex;align-items:center;justify-content:center;gap:calc(4vh * var(--ss));transform:skewX(-10deg)}
 .dg{width:calc(44vh * var(--ss));height:calc(74vh * var(--ss));display:block}
 .tx{font-size:calc(68vh * var(--ss));line-height:1;letter-spacing:-.02em}
@@ -28,26 +29,28 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;display:flex;al
 .ccol{width:calc(1.6vh * var(--cs));height:calc(7vh * var(--cs));display:block}
 .blink{animation:bl 1s steps(1) infinite}
 @keyframes bl{50%{opacity:.2}}
-#mn{position:fixed;inset:0;background:rgba(0,0,0,.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;padding:2vh;z-index:9}
-#mn.on{display:flex}
+#mn,#cpop{position:fixed;inset:0;background:rgba(0,0,0,.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;padding:2vh;z-index:9}
+#mn.on,#cpop.on{display:flex}
+#cpop{z-index:12;background:rgba(0,0,0,.96);gap:3vh}
 @media(orientation:portrait){
 body{transform:rotate(90deg);transform-origin:center;width:100vh;height:100vw;position:fixed;top:calc(50% - 50vw);left:calc(50% - 50vh)}
 #hud{gap:calc(4vw * var(--ss))}.dg{width:calc(44vw * var(--ss));height:calc(74vw * var(--ss))}.tx{font-size:calc(68vw * var(--ss))}
 #clk{bottom:4vw;right:5vw;gap:calc(1vw * var(--cs));font-size:calc(7vw * var(--cs))}
 .cdg{width:calc(4.2vw * var(--cs));height:calc(7vw * var(--cs))}.ccol{width:calc(1.6vw * var(--cs));height:calc(7vw * var(--cs))}
-#mn{position:absolute;width:100%;height:100%}
+#mn,#cpop{position:absolute;width:100%;height:100%}
 }
 .row{display:flex;gap:1.8vw;flex-wrap:wrap;justify-content:center;align-items:center;color:#aaa;font:13px sans-serif}
-.cb{width:7.5vh;height:7.5vh;min-width:36px;min-height:36px;border-radius:50%;border:3px solid #333;position:relative;overflow:hidden;display:inline-block}
+.cb{width:7.5vh;height:7.5vh;min-width:36px;min-height:36px;border-radius:50%;border:3px solid #333;display:inline-block}
 .cb.on{border-color:#fff;transform:scale(1.1)}
 .cpw{background:conic-gradient(red,yellow,lime,aqua,blue,magenta,red)}
-#cpk{position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);opacity:0;cursor:pointer}
 .sr{display:flex;align-items:center;gap:2vw;width:82%;max-width:480px;color:#aaa;font:13px sans-serif}
 .sr span:first-child{min-width:72px;text-align:right}
 input[type=range]{flex:1;height:7px;accent-color:#fff}
 input[type=time]{background:#111;color:#fff;border:2px solid #444;border-radius:14px;padding:6px 10px;font:13px sans-serif;color-scheme:dark}
 .tb,.fb,.pb{padding:8px 13px;border-radius:18px;border:2px solid #444;background:#111;color:#ccc;font:13px sans-serif}
 .tb.on,.fb.on,.pb.on{border-color:#fff;color:#fff;background:#252525}
+#cw{border-radius:50%;border:3px solid #444;touch-action:none}
+#cprev{width:64px;height:32px;border-radius:16px;border:2px solid #fff}
 </style>
 </head>
 <body>
@@ -66,7 +69,7 @@ input[type=time]{background:#111;color:#fff;border:2px solid #444;border-radius:
 <div class="cb" data-c="#ffaa00" style="background:#ffaa00"></div>
 <div class="cb" data-c="#00e5ff" style="background:#00e5ff"></div>
 <div class="cb" data-c="#ff2a2a" style="background:#ff2a2a"></div>
-<label class="cb cpw" id="cpw" title="Свой цвет"><input type="color" id="cpk" value="#ffffff"></label>
+<div class="cb cpw" id="cpw" title="Цветовой круг"></div>
 </div>
 <div class="row">
 <button class="fb" data-f="seg">7-сегм</button>
@@ -85,6 +88,10 @@ input[type=time]{background:#111;color:#fff;border:2px solid #444;border-radius:
 <button id="mr" class="tb">Зеркало: ВКЛ</button>
 </div>
 </div>
+<div id="cpop">
+<canvas id="cw" width="210" height="210"></canvas>
+<div class="row"><div id="cprev"></div><button id="cok" class="tb on">Готово</button></div>
+</div>
 <script>
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 const lk=()=>{try{screen.orientation?.lock?.('landscape').catch(()=>{})}catch(e){}};
@@ -92,7 +99,7 @@ const fs=()=>{try{if(!document.fullscreenElement)document.documentElement.reques
 let wake=null;
 const wl=async()=>{try{if(!wake||wake.released)wake=await navigator.wakeLock?.request('screen')}catch(e){}};
 lk();wl();
-const r=document.documentElement,pr=document.getElementById('pr'),hud=document.getElementById('hud'),clk=document.getElementById('clk'),mn=document.getElementById('mn'),br=document.getElementById('br'),brv=document.getElementById('brv'),sz=document.getElementById('sz'),szv=document.getElementById('szv'),csz=document.getElementById('csz'),cszv=document.getElementById('cszv'),ct=document.getElementById('ct'),mr=document.getElementById('mr'),am=document.getElementById('am'),t1=document.getElementById('t1'),t2=document.getElementById('t2'),cpk=document.getElementById('cpk'),cpw=document.getElementById('cpw');
+const r=document.documentElement,pr=document.getElementById('pr'),hud=document.getElementById('hud'),clk=document.getElementById('clk'),mn=document.getElementById('mn'),br=document.getElementById('br'),brv=document.getElementById('brv'),sz=document.getElementById('sz'),szv=document.getElementById('szv'),csz=document.getElementById('csz'),cszv=document.getElementById('cszv'),ct=document.getElementById('ct'),mr=document.getElementById('mr'),am=document.getElementById('am'),t1=document.getElementById('t1'),t2=document.getElementById('t2'),cpw=document.getElementById('cpw'),cpop=document.getElementById('cpop'),cw=document.getElementById('cw'),cprev=document.getElementById('cprev'),cok=document.getElementById('cok');
 const DEF={day:{c:'#00ff44',b:100,f:'bold',ss:110,cs:100},night:{c:'#ffaa00',b:45,f:'neon',ss:100,cs:100}};
 let cfg=JSON.parse(localStorage.getItem('hud_cfg')||'null')||DEF;
 let autoM=localStorage.getItem('hud_am')!=='0',mode=localStorage.getItem('hud_md')||'day',sc=localStorage.getItem('hud_t')!=='0',mir=localStorage.getItem('hud_mr')!=='0',dStart=localStorage.getItem('hud_t1')||'07:00',dEnd=localStorage.getItem('hud_t2')||'19:00';
@@ -109,23 +116,27 @@ const isSvg=f=>f==='seg'||f==='neon'||f==='sten';
 const drw=(v,f)=>{if(v===lst&&!f)return;lst=v;const p=cur();if(isSvg(p.f)){hud.innerHTML=[...v].map(c=>mkSvg(c,'dg')).join('')}else{hud.innerHTML=`<div class="tx f-${p.f}" style="color:${p.c}">${v}</div>`}};
 const uClk=(f)=>{const d=new Date(),t=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;if(t===lClk&&!f)return;lClk=t;const[h,m]=t.split(':'),p=cur();if(isSvg(p.f)){const isN=p.f==='neon',st=isN?`fill="none" stroke="${p.c}" stroke-width="2"`:`fill="${p.c}"`,colon=`<svg viewBox="0 0 30 180" class="ccol blink"><circle cx="15" cy="58" r="7" ${st}/><circle cx="15" cy="122" r="7" ${st}/></svg>`;clk.innerHTML=[...h].map(c=>mkSvg(c,'cdg')).join('')+colon+[...m].map(c=>mkSvg(c,'cdg')).join('')}else{clk.innerHTML=`<span class="f-${p.f}">${h}<span class="blink">:</span>${m}</span>`}};
 const vClk=()=>{if(sc&&(!gps||spd===0)){uClk();clk.classList.add('on')}else clk.classList.remove('on')};
-const app=()=>{if(autoM)mode=isDay()?'day':'night';const p=cur();pr.style.opacity=p.b/100;pr.classList.toggle('nomir',!mir);clk.style.color=p.c;r.style.setProperty('--ss',p.ss/100);r.style.setProperty('--cs',p.cs/100);t1.value=dStart;t2.value=dEnd;br.value=p.b;brv.textContent=p.b+'%';sz.value=p.ss;szv.textContent=p.ss+'%';csz.value=p.cs;cszv.textContent=p.cs+'%';document.querySelectorAll('.pb').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));let isPre=false;document.querySelectorAll('.cb[data-c]').forEach(b=>{const m=b.dataset.c===p.c;if(m)isPre=true;b.classList.toggle('on',m)});cpk.value=p.c;cpw.classList.toggle('on',!isPre);document.querySelectorAll('.fb').forEach(b=>b.classList.toggle('on',b.dataset.f===p.f));am.textContent=`Авто: ${autoM?'ВКЛ':'ВЫКЛ'}`;am.classList.toggle('on',autoM);ct.textContent=`Часы: ${sc?'ВКЛ':'ВЫКЛ'}`;ct.classList.toggle('on',sc);mr.textContent=`Зеркало: ${mir?'ВКЛ':'ВЫКЛ'}`;mr.classList.toggle('on',mir);uClk(1);vClk();drw(lst||'--',1)};
+const app=()=>{if(autoM)mode=isDay()?'day':'night';const p=cur();pr.style.opacity=p.b/100;pr.classList.toggle('nomir',!mir);pr.style.transform=mir?'scaleX(-1)':'scaleX(1)';clk.style.color=p.c;cprev.style.background=p.c;r.style.setProperty('--ss',p.ss/100);r.style.setProperty('--cs',p.cs/100);t1.value=dStart;t2.value=dEnd;br.value=p.b;brv.textContent=p.b+'%';sz.value=p.ss;szv.textContent=p.ss+'%';csz.value=p.cs;cszv.textContent=p.cs+'%';document.querySelectorAll('.pb').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));let isPre=false;document.querySelectorAll('.cb[data-c]').forEach(b=>{const m=b.dataset.c===p.c;if(m)isPre=true;b.classList.toggle('on',m)});cpw.classList.toggle('on',!isPre);document.querySelectorAll('.fb').forEach(b=>b.classList.toggle('on',b.dataset.f===p.f));am.textContent=`Авто: ${autoM?'ВКЛ':'ВЫКЛ'}`;am.classList.toggle('on',autoM);ct.textContent=`Часы: ${sc?'ВКЛ':'ВЫКЛ'}`;ct.classList.toggle('on',sc);mr.textContent=`Зеркало: ${mir?'ВКЛ':'ВЫКЛ'}`;mr.classList.toggle('on',mir);uClk(1);vClk();drw(lst||'--',1)};
 setInterval(()=>{uClk();if(autoM)app()},5000);app();
+const drawWheel=()=>{const ctx=cw.getContext('2d'),rad=cw.width/2;for(let y=0;y<cw.height;y++){for(let x=0;x<cw.width;x++){const dx=x-rad,dy=y-rad,dist=Math.sqrt(dx*dx+dy*dy);if(dist<=rad){const hue=(Math.atan2(dy,dx)*180/Math.PI+360)%360,sat=(dist/rad)*100;ctx.fillStyle=`hsl(${hue},${sat}%,50%)`;ctx.fillRect(x,y,1,1)}}}};drawWheel();
+const pickWheel=e=>{e.stopPropagation();const rect=cw.getBoundingClientRect(),t=e.touches?e.touches[0]:e,rad=cw.width/2,dx=((t.clientX-rect.left)/rect.width)*cw.width-rad,dy=((t.clientY-rect.top)/rect.height)*cw.height-rad,dist=Math.min(Math.sqrt(dx*dx+dy*dy),rad),hue=Math.round((Math.atan2(dy,dx)*180/Math.PI+360)%360),sat=Math.round((dist/rad)*100);cur().c=`hsl(${hue},${sat}%,50%)`;save();app()};
+cw.addEventListener('pointerdown',pickWheel);cw.addEventListener('pointermove',e=>{if(e.buttons)pickWheel(e)});cw.addEventListener('touchmove',pickWheel,{passive:false});
 const wd=()=>{gps=1;clearTimeout(tmr);tmr=setTimeout(()=>{gps=0;spd=0;sm=0;drw('--');vClk()},6000)};
 const onPos=p=>{wd();const m=p.coords.speed;if(m!=null&&!isNaN(m)){const k=m*3.6;if(k<2.2){sm=0;spd=0}else{sm=sm?sm*.25+k*.75:k;spd=Math.round(sm)}drw(String(spd))}else{spd=0;drw('0')}vClk()};
 const onErr=()=>{gps=0;drw('--');vClk()};
 if(navigator.geolocation)navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:0});
-const sp=()=>{fs();lk();wl();if(!mn.classList.contains('on'))pt=setTimeout(()=>mn.classList.add('on'),600)},cp=()=>{clearTimeout(pt);pt=null};
+const sp=()=>{fs();lk();wl();if(!mn.classList.contains('on')&&!cpop.classList.contains('on'))pt=setTimeout(()=>mn.classList.add('on'),600)},cp=()=>{clearTimeout(pt);pt=null};
 ['touchstart','mousedown'].forEach(e=>document.body.addEventListener(e,sp,{passive:true}));
 ['touchend','touchmove','mouseup','mouseleave'].forEach(e=>document.body.addEventListener(e,cp));
 mn.onclick=e=>{if(e.target===mn)mn.classList.remove('on')};
+cpop.onclick=e=>{if(e.target===cpop)cpop.classList.remove('on')};
+cpw.onclick=e=>{e.stopPropagation();cpop.classList.add('on')};
+cok.onclick=e=>{e.stopPropagation();cpop.classList.remove('on')};
 document.querySelectorAll('.pb').forEach(b=>b.onclick=e=>{e.stopPropagation();autoM=false;mode=b.dataset.m;save();app()});
 am.onclick=e=>{e.stopPropagation();autoM=!autoM;save();app()};
 t1.onchange=e=>{e.stopPropagation();dStart=e.target.value||'07:00';save();app()};
 t2.onchange=e=>{e.stopPropagation();dEnd=e.target.value||'19:00';save();app()};
 document.querySelectorAll('.cb[data-c]').forEach(b=>b.onclick=e=>{e.stopPropagation();cur().c=b.dataset.c;save();app()});
-cpk.oninput=e=>{e.stopPropagation();cur().c=e.target.value;save();app()};
-cpw.onclick=e=>e.stopPropagation();
 document.querySelectorAll('.fb').forEach(b=>b.onclick=e=>{e.stopPropagation();cur().f=b.dataset.f;save();app()});
 br.oninput=e=>{e.stopPropagation();cur().b=+e.target.value;save();app()};
 sz.oninput=e=>{e.stopPropagation();cur().ss=+e.target.value;save();app()};
