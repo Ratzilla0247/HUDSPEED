@@ -7,7 +7,7 @@
     <a href="https://github.com">
       <img src="https://shields.io" alt="Скачать APK">
     </a>
-    <a href="https://github.io">
+    <a href="https://ratzilla0247.github.io/HUDSPEED/">
       <img src="https://shields.io" alt="Открыть веб-версию">
     </a>
   </p>
