@@ -32,12 +32,63 @@ jobs:
           npx cap init "HUD Speed" "ru.ratzilla.hudspeed" --web-dir=www
           npx cap add android
 
-      - name: Configure Android permissions & icon
+      - name: Configure Android Fullscreen & Cutout
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           sed -i 's|<application|<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n<uses-permission android:name="android.permission.WAKE_LOCK" />\n<application|' $MANIFEST
           sed -i 's|android:name=".MainActivity"|android:name=".MainActivity" android:screenOrientation="landscape" android:keepScreenOn="true"|' $MANIFEST
           find android/app/src/main/res -name "ic_launcher*.png" -exec cp icon.png {} \;
+
+          STYLES="android/app/src/main/res/values/styles.xml"
+          cat << 'EOF' > $STYLES
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
+                  <item name="android:windowBackground">#000000</item>
+                  <item name="android:colorBackground">#000000</item>
+                  <item name="android:statusBarColor">#000000</item>
+                  <item name="android:navigationBarColor">#000000</item>
+                  <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+                  <item name="android:windowFullscreen">true</item>
+              </style>
+              <style name="AppTheme.NoActionBar" parent="AppTheme" />
+              <style name="AppTheme.NoActionBarLaunch" parent="AppTheme" />
+          </resources>
+          EOF
+
+          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java")
+          cat << 'EOF' > $MAIN_ACT
+          package ru.ratzilla.hudspeed;
+
+          import android.os.Bundle;
+          import android.view.WindowManager;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  hideSystemUI();
+              }
+
+              @Override
+              public void onWindowFocusChanged(boolean hasFocus) {
+                  super.onWindowFocusChanged(hasFocus);
+                  if (hasFocus) hideSystemUI();
+              }
+
+              private void hideSystemUI() {
+                  WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+                  WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+                  controller.hide(WindowInsetsCompat.Type.systemBars());
+                  controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+              }
+          }
+          EOF
 
       - name: Build Debug APK
         run: |
