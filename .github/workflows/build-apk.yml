@@ -6,8 +6,11 @@ on:
     branches: [ main ]
 
 env:
-  APP_VERSION_CODE: 4
-  APP_VERSION_NAME: "2.2"
+  APP_VERSION_CODE: 5
+  APP_VERSION_NAME: "2.3"
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -147,8 +150,10 @@ jobs:
           $BUILD_TOOLS/zipalign -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/app-aligned.apk
           $BUILD_TOOLS/apksigner sign --ks app/hud.keystore --ks-key-alias hudkey --ks-pass pass:hud123456 --key-pass pass:hud123456 --out app/build/outputs/apk/release/HUD-Speed-v${{ env.APP_VERSION_NAME }}.apk app/build/outputs/apk/release/app-aligned.apk
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: HUD-Speed-v${{ env.APP_VERSION_NAME }}
-          path: android/app/build/outputs/apk/release/HUD-Speed-v${{ env.APP_VERSION_NAME }}.apk
+          tag_name: v${{ env.APP_VERSION_NAME }}
+          name: HUD Speed v${{ env.APP_VERSION_NAME }}
+          files: android/app/build/outputs/apk/release/HUD-Speed-v${{ env.APP_VERSION_NAME }}.apk
+          generate_release_notes: true
