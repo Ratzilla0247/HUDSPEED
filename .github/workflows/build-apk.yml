@@ -5,6 +5,10 @@ on:
   push:
     branches: [ main ]
 
+env:
+  APP_VERSION_CODE: 2
+  APP_VERSION_NAME: "2.0"
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -31,13 +35,30 @@ jobs:
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init "HUD Speed" "ru.ratzilla.hudspeed" --web-dir=www
           npx cap add android
+          npx cap sync android
 
-      - name: Configure Android Fullscreen & Cutout
+      - name: Configure Version, Fullscreen, Cutout & Icon
         run: |
+          GRADLE="android/app/build.gradle"
+          sed -i "s/versionCode 1/versionCode ${{ env.APP_VERSION_CODE }}/g" $GRADLE
+          sed -i "s/versionName \"1.0\"/versionName \"${{ env.APP_VERSION_NAME }}\"/g" $GRADLE
+
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           sed -i 's|<application|<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n<uses-permission android:name="android.permission.WAKE_LOCK" />\n<application|' $MANIFEST
-          sed -i 's|android:name=".MainActivity"|android:name=".MainActivity" android:screenOrientation="landscape" android:keepScreenOn="true"|' $MANIFEST
-          find android/app/src/main/res -name "ic_launcher*.png" -exec cp icon.png {} \;
+          sed -i 's|android:name=".MainActivity"|android:name=".MainActivity" android:theme="@style/AppTheme.NoActionBar" android:screenOrientation="landscape" android:keepScreenOn="true"|' $MANIFEST
+
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          python3 -c '
+          from PIL import Image
+          img = Image.open("icon.png").convert("RGBA")
+          bg = Image.new("RGBA", (512, 512), (0, 0, 0, 255))
+          resized = img.resize((340, 340), Image.Resampling.LANCZOS)
+          bg.paste(resized, (86, 86), resized)
+          bg.save("icon_safe.png")
+          ' || cp icon.png icon_safe.png
+          find android/app/src/main/res -name "ic_launcher*.png" -exec cp icon_safe.png {} \;
+
+          find android/app/src/main/res/layout -name "*.xml" -exec sed -i 's|android:fitsSystemWindows="true"|android:fitsSystemWindows="false" android:background="#000000"|g' {} \;
 
           STYLES="android/app/src/main/res/values/styles.xml"
           cat << 'EOF' > $STYLES
@@ -50,6 +71,7 @@ jobs:
                   <item name="android:navigationBarColor">#000000</item>
                   <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
                   <item name="android:windowFullscreen">true</item>
+                  <item name="android:windowDrawsSystemBarBackgrounds">true</item>
               </style>
               <style name="AppTheme.NoActionBar" parent="AppTheme" />
               <style name="AppTheme.NoActionBarLaunch" parent="AppTheme" />
@@ -60,7 +82,11 @@ jobs:
           cat << 'EOF' > $MAIN_ACT
           package ru.ratzilla.hudspeed;
 
+          import android.graphics.Color;
+          import android.os.Build;
           import android.os.Bundle;
+          import android.view.View;
+          import android.view.Window;
           import android.view.WindowManager;
           import androidx.core.view.WindowCompat;
           import androidx.core.view.WindowInsetsCompat;
@@ -71,7 +97,14 @@ jobs:
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  Window w = getWindow();
+                  w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                  w.getDecorView().setBackgroundColor(Color.BLACK);
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                      WindowManager.LayoutParams lp = w.getAttributes();
+                      lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                      w.setAttributes(lp);
+                  }
                   hideSystemUI();
               }
 
@@ -81,18 +114,28 @@ jobs:
                   if (hasFocus) hideSystemUI();
               }
 
+              @SuppressWarnings("deprecation")
               private void hideSystemUI() {
-                  WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-                  WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+                  Window w = getWindow();
+                  View decor = w.getDecorView();
+                  WindowCompat.setDecorFitsSystemWindows(w, false);
+                  WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(w, decor);
                   controller.hide(WindowInsetsCompat.Type.systemBars());
                   controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                  decor.setSystemUiVisibility(
+                      View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                      | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                      | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                      | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                      | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                      | View.SYSTEM_UI_FLAG_FULLSCREEN
+                  );
               }
           }
           EOF
 
       - name: Build Debug APK
         run: |
-          npx cap sync android
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -100,5 +143,5 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HUD-Speed-APK
+          name: HUD-Speed-APK-v${{ env.APP_VERSION_NAME }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
