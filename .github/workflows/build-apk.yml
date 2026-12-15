@@ -44,21 +44,15 @@ jobs:
           sed -i "s/versionName \"1.0\"/versionName \"${{ env.APP_VERSION_NAME }}\"/g" $GRADLE
 
           python3 -c '
-          import xml.etree.ElementTree as ET
           p = "android/app/src/main/AndroidManifest.xml"
-          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
-          tree = ET.parse(p)
-          root = tree.getroot()
-          ns = "{http://android.com}"
-          for perm in ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "WAKE_LOCK"]:
-              el = ET.Element("uses-permission")
-              el.set(ns + "name", "android.permission." + perm)
-              root.insert(0, el)
-          for act in root.findall(".//activity"):
-              act.set(ns + "theme", "@style/AppTheme.NoActionBar")
-              act.set(ns + "screenOrientation", "landscape")
-              act.set(ns + "keepScreenOn", "true")
-          tree.write(p, encoding="utf-8", xml_declaration=True)
+          s = open(p).read()
+          perms = """<uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />"""
+          s = s.replace("<uses-permission android:name=\"android.permission.INTERNET\" />", perms)
+          s = s.replace("android:theme=\"@style/AppTheme.NoActionBarLaunch\"", "android:theme=\"@style/AppTheme.NoActionBar\" android:screenOrientation=\"landscape\" android:keepScreenOn=\"true\"")
+          open(p, "w").write(s)
           '
 
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
