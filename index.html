@@ -103,7 +103,7 @@ const r=document.documentElement,pr=document.getElementById('pr'),hud=document.g
 const DEF={day:{c:'#00ff44',b:100,f:'bold',ss:110,cs:100},night:{c:'#ffaa00',b:45,f:'neon',ss:100,cs:100}};
 let cfg=JSON.parse(localStorage.getItem('hud_cfg')||'null')||DEF;
 let autoM=localStorage.getItem('hud_am')!=='0',mode=localStorage.getItem('hud_md')||'day',sc=localStorage.getItem('hud_t')!=='0',mir=localStorage.getItem('hud_mr')!=='0',dStart=localStorage.getItem('hud_t1')||'07:00',dEnd=localStorage.getItem('hud_t2')||'19:00';
-let lst='',lClk='',spd=0,sm=0,gps=0,tmr=null,pt=null;
+let lst='',lClk='',spd=0,sm=0,mv=0,gps=0,tmr=null,pt=null;
 const S={a:"24,6 76,6 64,22 36,22",b:"81,10 86,20 86,78 78,86 70,78 70,25",c:"78,94 86,102 86,160 81,170 70,155 70,102",d:"36,158 64,158 76,174 24,174",e:"14,102 22,94 30,102 30,155 19,170 14,160",f:"14,20 19,10 30,25 30,78 22,86 14,78",g:"26,90 33,82 67,82 74,90 67,98 33,98"};
 const R={a:[22,6,56,15,7],b:[72,18,15,62,7],c:[72,100,15,62,7],d:[22,159,56,15,7],e:[13,100,15,62,7],f:[13,18,15,62,7],g:[24,83,52,14,7]};
 const M={'0':'abcdef','1':'bc','2':'abged','3':'abgcd','4':'fgbc','5':'afgcd','6':'afgecd','7':'abc','8':'abcdefg','9':'abcdfg','-':'g'};
@@ -122,7 +122,7 @@ const drawWheel=()=>{const ctx=cw.getContext('2d'),rad=cw.width/2;for(let y=0;y<
 const pickWheel=e=>{e.stopPropagation();const rect=cw.getBoundingClientRect(),t=e.touches?e.touches[0]:e,rad=cw.width/2,dx=((t.clientX-rect.left)/rect.width)*cw.width-rad,dy=((t.clientY-rect.top)/rect.height)*cw.height-rad,dist=Math.min(Math.sqrt(dx*dx+dy*dy),rad),hue=Math.round((Math.atan2(dy,dx)*180/Math.PI+360)%360),sat=Math.round((dist/rad)*100);cur().c=`hsl(${hue},${sat}%,50%)`;save();app()};
 cw.addEventListener('pointerdown',pickWheel);cw.addEventListener('pointermove',e=>{if(e.buttons)pickWheel(e)});cw.addEventListener('touchmove',pickWheel,{passive:false});
 const wd=()=>{gps=1;clearTimeout(tmr);tmr=setTimeout(()=>{gps=0;spd=0;sm=0;drw('--');vClk()},6000)};
-const onPos=p=>{wd();const m=p.coords.speed;if(m!=null&&!isNaN(m)){const k=m*3.6;if(k<2.2){sm=0;spd=0}else{sm=sm?sm*.25+k*.75:k;spd=Math.round(sm)}drw(String(spd))}else{spd=0;drw('0')}vClk()};
+const onPos=p=>{wd();const m=p.coords.speed,acc=p.coords.accuracy||99;if(m!=null&&!isNaN(m)&&acc<=25){const k=m*3.6;if(k<3.2){mv=0;sm=0;spd=0}else{mv++;if(mv>=2){sm=sm?sm*.3+k*.7:k;spd=Math.round(sm)}}drw(String(spd))}else{mv=0;sm=0;spd=0;drw('0')}vClk()};
 const onErr=()=>{gps=0;drw('--');vClk()};
 if(navigator.geolocation)navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:0});
 const sp=()=>{fs();lk();wl();if(!mn.classList.contains('on')&&!cpop.classList.contains('on'))pt=setTimeout(()=>mn.classList.add('on'),600)},cp=()=>{clearTimeout(pt);pt=null};
