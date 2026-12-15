@@ -43,51 +43,23 @@ jobs:
           sed -i "s/versionCode 1/versionCode ${{ env.APP_VERSION_CODE }}/g" $GRADLE
           sed -i "s/versionName \"1.0\"/versionName \"${{ env.APP_VERSION_NAME }}\"/g" $GRADLE
 
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          cat << 'EOF' > $MANIFEST
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com">
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-              <uses-permission android:name="android.permission.WAKE_LOCK" />
-
-              <application
-                  android:allowBackup="true"
-                  android:icon="@mipmap/ic_launcher"
-                  android:label="@string/app_name"
-                  android:roundIcon="@mipmap/ic_launcher_round"
-                  android:supportsRtl="true"
-                  android:theme="@style/AppTheme">
-
-                  <activity
-                      android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
-                      android:name=".MainActivity"
-                      android:label="@string/title_activity_main"
-                      android:theme="@style/AppTheme.NoActionBar"
-                      android:screenOrientation="landscape"
-                      android:keepScreenOn="true"
-                      android:launchMode="singleTask"
-                      android:exported="true">
-
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-
-                  <provider
-                      android:name="androidx.core.content.FileProvider"
-                      android:authorities="${applicationId}.fileprovider"
-                      android:exported="false"
-                      android:grantUriPermissions="true">
-                      <meta-data
-                          android:name="android.support.FILE_PROVIDER_PATHS"
-                          android:resource="@xml/file_paths" />
-                  </provider>
-              </application>
-          </manifest>
-          EOF
+          python3 -c '
+          import xml.etree.ElementTree as ET
+          p = "android/app/src/main/AndroidManifest.xml"
+          ET.register_namespace("android", "http://android.com")
+          tree = ET.parse(p)
+          root = tree.getroot()
+          ns = "{http://android.com}"
+          for perm in ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "WAKE_LOCK"]:
+              el = ET.Element("uses-permission")
+              el.set(ns + "name", "android.permission." + perm)
+              root.insert(0, el)
+          for act in root.findall(".//activity"):
+              act.set(ns + "theme", "@style/AppTheme.NoActionBar")
+              act.set(ns + "screenOrientation", "landscape")
+              act.set(ns + "keepScreenOn", "true")
+          tree.write(p, encoding="utf-8", xml_declaration=True)
+          '
 
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
           convert icon.png -resize 340x340 -background black -gravity center -extent 512x512 icon_safe.png || cp icon.png icon_safe.png
