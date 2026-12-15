@@ -46,7 +46,7 @@ jobs:
           python3 -c '
           import xml.etree.ElementTree as ET
           p = "android/app/src/main/AndroidManifest.xml"
-          ET.register_namespace("android", "http://android.com")
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
           tree = ET.parse(p)
           root = tree.getroot()
           ns = "{http://android.com}"
