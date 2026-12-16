@@ -6,8 +6,8 @@ on:
     branches: [ main ]
 
 env:
-  APP_VERSION_CODE: 5
-  APP_VERSION_NAME: "2.3"
+  APP_VERSION_CODE: 6
+  APP_VERSION_NAME: "2.4"
 
 permissions:
   contents: write
@@ -36,7 +36,7 @@ jobs:
           cp index.html icon.png www/
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init "HUD Speed" "ru.ratzilla.hudspeed" --web-dir=www
+          npx cap init "Open HUD" "ru.ratzilla.openhud" --web-dir=www
           npx cap add android
           npx cap sync android
 
@@ -84,7 +84,7 @@ jobs:
 
           MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java")
           cat << 'EOF' > $MAIN_ACT
-          package ru.ratzilla.hudspeed;
+          package ru.ratzilla.openhud;
 
           import android.graphics.Color;
           import android.os.Build;
@@ -148,12 +148,12 @@ jobs:
           ./gradlew assembleRelease
           BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
           $BUILD_TOOLS/zipalign -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/app-aligned.apk
-          $BUILD_TOOLS/apksigner sign --ks app/hud.keystore --ks-key-alias hudkey --ks-pass pass:hud123456 --key-pass pass:hud123456 --out app/build/outputs/apk/release/HUD-Speed-v${{ env.APP_VERSION_NAME }}.apk app/build/outputs/apk/release/app-aligned.apk
+          $BUILD_TOOLS/apksigner sign --ks app/hud.keystore --ks-key-alias hudkey --ks-pass pass:hud123456 --key-pass pass:hud123456 --out app/build/outputs/apk/release/Open-HUD-v${{ env.APP_VERSION_NAME }}.apk app/build/outputs/apk/release/app-aligned.apk
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.APP_VERSION_NAME }}
-          name: HUD Speed v${{ env.APP_VERSION_NAME }}
-          files: android/app/build/outputs/apk/release/HUD-Speed-v${{ env.APP_VERSION_NAME }}.apk
+          name: Open HUD v${{ env.APP_VERSION_NAME }}
+          files: android/app/build/outputs/apk/release/Open-HUD-v${{ env.APP_VERSION_NAME }}.apk
           generate_release_notes: true
