@@ -1,4 +1,4 @@
-const CACHE = 'hud-v2';
+const CACHE = 'open-hud-v1';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.png'];
 
 self.addEventListener('install', e => {
