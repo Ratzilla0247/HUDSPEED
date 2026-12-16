@@ -1,6 +1,6 @@
 {
-  "name": "HUD Speed",
-  "short_name": "HUD",
+  "name": "Open HUD",
+  "short_name": "Open HUD",
   "start_url": "./",
   "display": "fullscreen",
   "orientation": "landscape",
