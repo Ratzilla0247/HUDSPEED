@@ -1,13 +1,13 @@
 <div align="center">
-  <img src="icon.png" width="110" height="110" alt="HUD Speed">
-  <h1>HUD Speed</h1>
+  <img src="icon.png" width="110" height="110" alt="Open HUD">
+  <h1>Open HUD</h1>
   <p>Минималистичный проекционный GPS-спидометр на лобовое стекло (Head-Up Display) для Android и браузера.</p>
 
   <p>
     <a href="../../releases/latest">
       <strong>📥 Скачать APK (Android)</strong>
     </a>
-    <a href="https://ratzilla0247.github.io/HUDSPEED/">
+    <a href="https://ratzilla0247.github.io/open-hud/">
       <strong>🌐 Открыть веб-версию</strong>
     </a>
   </p>
@@ -27,7 +27,7 @@
 ---
 
 ### 📱 Установка и управление
-1. Перейдите в раздел **[Releases](../../releases/latest)** и скачайте файл `HUD-Speed-vX.X.apk`.
+1. Перейдите в раздел **[Releases](../../releases/latest)** и скачайте файл `Open-HUD-vX.X.apk`.
 2. Установите APK и при первом запуске разрешите доступ к **точному местоположению (GPS)**.
 3. **Чтобы открыть меню настроек:** зажмите экран пальцем в любом месте на **0.6 секунды** (защита от случайных нажатий в дороге).
 4. **Поворот экрана:** поддерживаются оба горизонтальных положения (можно перевернуть телефон на 180°, чтобы кабель зарядки не мешал).
